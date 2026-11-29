@@ -17,9 +17,23 @@
     <article>
         {{-- ========================= HERO ========================= --}}
         <div class="grid gap-8 lg:grid-cols-5 lg:items-start">
-            <div class="overflow-hidden rounded-card bg-terakota-100 shadow-card lg:col-span-3 dark:bg-zinc-800">
-                <img src="{{ $recipe->image_url }}" alt="Foto {{ $recipe->title }}" class="aspect-[4/3] w-full object-cover">
-            </div>
+            <figure class="lg:col-span-3">
+                <div class="overflow-hidden rounded-card bg-terakota-100 shadow-card dark:bg-zinc-800">
+                    <img src="{{ $recipe->image_url }}" alt="Foto {{ $recipe->title }}" class="aspect-[4/3] w-full object-cover">
+                </div>
+                {{-- Kredit wajib untuk foto berlisensi Creative Commons (diisi seeder untuk resep contoh) --}}
+                @if (filled($recipe->image_credit))
+                    <figcaption class="mt-2 text-right text-xs text-zinc-500 dark:text-zinc-400">
+                        Foto:
+                        @if (filled($recipe->image_credit_url))
+                            <a href="{{ $recipe->image_credit_url }}" target="_blank" rel="noopener" class="underline decoration-dotted hover:text-terakota">{{ $recipe->image_credit }}</a>
+                        @else
+                            {{ $recipe->image_credit }}
+                        @endif
+                        · Wikimedia Commons
+                    </figcaption>
+                @endif
+            </figure>
 
             <div class="flex flex-col gap-5 lg:col-span-2">
                 <div>

@@ -44,16 +44,25 @@ class SaveRecipeAction
                     'category_id', 'title', 'description', 'cooking_time', 'servings', 'difficulty',
                 ]);
 
+                $imageChanged = false;
+
                 if ($newImage !== null && $newImage !== false) {
                     $attributes['image'] = $newImage;
+                    $imageChanged = true;
                 } elseif ($removeImage) {
                     $attributes['image'] = null;
+                    $imageChanged = true;
                 }
 
                 // 2. Buat atau perbarui resep (slug dibuat otomatis oleh model).
                 if ($recipe === null) {
                     $recipe = $author->recipes()->create($attributes);
                 } else {
+                    // Foto diganti/dihapus → kredit foto lama (mis. Wikimedia) tidak berlaku lagi.
+                    if ($imageChanged) {
+                        $recipe->forceFill(['image_credit' => null, 'image_credit_url' => null]);
+                    }
+
                     $recipe->update($attributes);
                 }
 

@@ -231,3 +231,33 @@ it('mempertahankan resep & foto lama bila perubahan gagal di tengah jalan', func
     Storage::disk('public')->assertExists($oldPath);
     expect(Storage::disk('public')->files('recipes'))->toBe([$oldPath]); // foto baru sudah dibersihkan
 });
+
+// ---------------------------------------------------------------------
+// Kredit foto (resep contoh dari Wikimedia Commons)
+// ---------------------------------------------------------------------
+
+it('menghapus kredit foto lama saat pemilik mengganti atau menghapus foto', function (bool $replace): void {
+    $oldPath = UploadedFile::fake()->image('lama.png')->store('recipes', 'public');
+    $recipe = Recipe::factory()->for($this->user)->for($this->category)->create(['image' => $oldPath]);
+    $recipe->forceFill(['image_credit' => 'Fotografer · CC BY-SA 4.0', 'image_credit_url' => 'https://commons.wikimedia.org/wiki/File:X.jpg'])->save();
+
+    $change = $replace ? ['image' => UploadedFile::fake()->image('baru.png')] : ['remove_image' => '1'];
+
+    $this->actingAs($this->user)
+        ->put(route('recipes.update', $recipe), validRecipeData($this->category, $change))
+        ->assertSessionHasNoErrors();
+
+    expect($recipe->refresh())
+        ->image_credit->toBeNull()
+        ->image_credit_url->toBeNull();
+})->with(['ganti foto' => true, 'hapus foto' => false]);
+
+it('mempertahankan kredit foto bila foto tidak diubah', function (): void {
+    $recipe = Recipe::factory()->for($this->user)->for($this->category)->create(['image' => 'recipes/lama.jpg']);
+    $recipe->forceFill(['image_credit' => 'Fotografer · CC BY-SA 4.0'])->save();
+
+    $this->actingAs($this->user)
+        ->put(route('recipes.update', $recipe), validRecipeData($this->category, ['title' => 'Judul Baru Saja']));
+
+    expect($recipe->refresh()->image_credit)->toBe('Fotografer · CC BY-SA 4.0');
+});

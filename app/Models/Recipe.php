@@ -24,6 +24,8 @@ use Illuminate\Support\Str;
  * @property string $slug
  * @property string $description
  * @property string|null $image
+ * @property string|null $image_credit mis. "Sakurai Midori · CC BY-SA 3.0" (foto berlisensi Creative Commons)
+ * @property string|null $image_credit_url halaman sumber foto
  * @property int $cooking_time
  * @property int $servings
  * @property Difficulty $difficulty

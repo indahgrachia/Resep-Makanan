@@ -63,7 +63,7 @@ cp .env.example .env          # Windows PowerShell: copy .env.example .env
 php artisan key:generate
 
 # 3. Buat database kosong bernama "resep_masakan" di MySQL, lalu sesuaikan DB_* di .env
-php artisan migrate --seed    # buat tabel + isi data contoh (20 resep)
+php artisan migrate --seed    # buat tabel + isi data contoh (30 resep dengan foto)
 
 # 4. Hubungkan folder foto ke public/
 php artisan storage:link
@@ -282,6 +282,9 @@ Setiap kali `.env` diubah di server, jalankan: `php artisan optimize:clear && ph
 
 ## Catatan & keterbatasan yang diketahui
 
+- **Foto resep contoh** berasal dari Wikimedia Commons (CC BY, CC BY-SA, CC0, domain publik). Nama fotografer dan
+  lisensinya tampil di bawah foto pada halaman resep, dan daftarnya ada di [CREDITS.md](CREDITS.md).
+  Foto *Telur Dadar Padang* masih omelet generik; sebaiknya diganti dengan foto sendiri.
 - **Bahasa:** seluruh antarmuka berbahasa Indonesia. Teks bawaan starter kit, email verifikasi/reset password,
   halaman error, dan pesan validasi diterjemahkan di `lang/id.json` dan `lang/id/*.php`. Teks yang belum
   diterjemahkan otomatis tampil dalam bahasa Inggris (`APP_FALLBACK_LOCALE=en`).

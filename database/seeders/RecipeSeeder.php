@@ -2,19 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Recipes\SaveRecipeAction;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Recipe;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RecipeSeeder extends Seeder
 {
     /**
-     * 20 resep lengkap (bahan + langkah), lalu ulasan dan favorit acak.
+     * 30 resep lengkap (bahan + langkah + foto), lalu ulasan dan favorit acak.
      */
     public function run(): void
     {
@@ -34,17 +37,20 @@ class RecipeSeeder extends Seeder
          */
         $recipes = require database_path('seeders/data/recipes.php');
 
+        /** @var array<string, array{title: string, artist: string, license: string, license_url: string|null, source: string, note?: string}> $photoCredits */
+        $photoCredits = require database_path('seeders/data/photo-credits.php');
+
         $categories = Category::query()->pluck('id', 'name');
         $authors = User::query()->where('role', Role::User)->get();
         $allUsers = User::query()->get();
 
         foreach ($recipes as $index => $data) {
-            DB::transaction(function () use ($data, $index, $categories, $authors, $allUsers): void {
+            DB::transaction(function () use ($data, $index, $categories, $authors, $allUsers, $photoCredits): void {
                 /** @var User $author */
                 $author = $authors[$index % $authors->count()];
 
-                // Sebar tanggal agar urutan "terbaru" terlihat bervariasi.
-                $createdAt = now()->subDays(40 - ($index * 2))->subHours(fake()->numberBetween(0, 20));
+                // Sebar tanggal (60 hari terakhir) agar urutan "terbaru" terlihat bervariasi.
+                $createdAt = now()->subDays(60 - ($index * 2))->subHours(fake()->numberBetween(0, 20));
 
                 $recipe = $author->recipes()->create([
                     'category_id' => $categories[$data['category']],
@@ -56,6 +62,8 @@ class RecipeSeeder extends Seeder
                 ]);
 
                 $recipe->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->saveQuietly();
+
+                $this->attachPhoto($recipe, $photoCredits[$recipe->slug] ?? null);
 
                 $recipe->ingredients()->createMany(
                     collect($data['ingredients'])->map(fn (array $item, int $i): array => [
@@ -77,6 +85,34 @@ class RecipeSeeder extends Seeder
                 $this->seedReviewsAndFavorites($recipe, $allUsers->except([$author->id]));
             });
         }
+    }
+
+    /**
+     * Salin foto dari database/seeders/images/{slug}.jpg ke storage/app/public/recipes,
+     * lalu simpan kreditnya (wajib untuk lisensi Creative Commons BY / BY-SA).
+     *
+     * @param  array{title: string, artist: string, license: string, license_url: string|null, source: string, note?: string}|null  $credit
+     */
+    private function attachPhoto(Recipe $recipe, ?array $credit): void
+    {
+        $source = database_path("seeders/images/{$recipe->slug}.jpg");
+
+        if (! is_file($source)) {
+            return; // tanpa foto → tampil gambar placeholder
+        }
+
+        $path = Storage::disk('public')->putFileAs(
+            SaveRecipeAction::IMAGE_DIRECTORY,
+            new File($source),
+            "{$recipe->slug}.jpg",
+        );
+
+        // forceFill: kolom kredit sengaja tidak ada di $fillable (tidak boleh diisi dari form).
+        $recipe->forceFill([
+            'image' => $path,
+            'image_credit' => $credit !== null ? "{$credit['artist']} · {$credit['license']}" : null,
+            'image_credit_url' => $credit['source'] ?? null,
+        ])->saveQuietly();
     }
 
     /**
